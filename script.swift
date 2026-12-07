@@ -71,6 +71,21 @@ func requireAuth(reason: String) {
   }
 }
 
+func runningLimiterPIDs() -> [Int32] {
+  let myPID = ProcessInfo.processInfo.processIdentifier
+  let task = Process()
+  task.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+  task.arguments = ["-x", "app_limiter"]
+  let pipe = Pipe()
+  task.standardOutput = pipe
+  try? task.run()
+  task.waitUntilExit()
+  let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+  return output.split(separator: "\n")
+    .compactMap { Int32($0.trimmingCharacters(in: .whitespaces)) }
+    .filter { $0 != myPID }
+}
+
 if CommandLine.arguments.count > 1 && CommandLine.arguments[1] != "--fg" {
   let cmd = CommandLine.arguments[1].lowercased()
   switch cmd {
@@ -174,6 +189,11 @@ if CommandLine.arguments.count > 1 && CommandLine.arguments[1] != "--fg" {
 }
 
 if !CommandLine.arguments.contains("--fg") {
+  let existing = runningLimiterPIDs()
+  if !existing.isEmpty {
+    print("app_limiter è già attivo (PID: \(existing.map(String.init).joined(separator: ", "))).")
+    exit(0)
+  }
   let task = Process()
   task.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
   task.arguments = ["--fg"]

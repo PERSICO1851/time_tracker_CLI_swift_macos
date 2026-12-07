@@ -211,10 +211,23 @@ func showRemaining(app: NSRunningApplication) {
 func startTracking(app: NSRunningApplication) {
   if elapsed() >= limit { app.terminate(); exit(0) }
   sessionStart = Date()
+  statusItem?.isVisible = true
+  updateStatusBar()
   showRemaining(app: app)
 
   timer?.invalidate()
   timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
+    let isRunning = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundleID }
+    if !isRunning {
+      if let start = sessionStart {
+        savedSeconds += Date().timeIntervalSince(start)
+        sessionStart = nil
+        save()
+      }
+      timer?.invalidate()
+      statusItem?.isVisible = false
+      return
+    }
     if elapsed() >= limit {
       savedSeconds = limit
       sessionStart = nil
@@ -248,10 +261,12 @@ nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object:
   savedSeconds += Date().timeIntervalSince(start)
   sessionStart = nil
   save()
+  statusItem?.isVisible = false
 }
 
 NSApplication.shared.setActivationPolicy(.accessory)
 statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+statusItem?.isVisible = false
 updateStatusBar()
 let menu = NSMenu()
 menu.addItem(NSMenuItem(title: "App: \(bundleID)", action: nil, keyEquivalent: ""))

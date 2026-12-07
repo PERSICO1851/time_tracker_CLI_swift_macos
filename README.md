@@ -26,6 +26,7 @@ swiftc -O script.swift -o app_limiter
 ./app_limiter status       # Mostra stato (attivo/non attivo), tempo usato, rimasto e limite
 ./app_limiter reset        # Azzera le ore accumulate (richiede password Mac)
 ./app_limiter ore <ore>    # Imposta un nuovo limite in ore, es. 2.5 (richiede password Mac)
+./app_limiter app <id>     # Cambia il bundleID dell'app da monitorare (richiede password Mac)
 ./app_limiter annulla      # Ferma il monitoraggio attivo (richiede password Mac)
 ```
 

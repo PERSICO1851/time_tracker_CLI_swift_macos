@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import LocalAuthentication
 
-let bundleID = "com.epicgames.FortniteGame.KAT6C24B76"
+let defaultBundleID = "com.epicgames.FortniteGame.KAT6C24B76"
 let defaultLimit: TimeInterval = 82800
 let fileURL = FileManager.default.homeDirectoryForCurrentUser
   .appendingPathComponent(".app_limiter_state.json")
@@ -10,6 +10,7 @@ let fileURL = FileManager.default.homeDirectoryForCurrentUser
 struct State: Codable {
   var seconds: TimeInterval = 0
   var limit: TimeInterval?
+  var bundleID: String?
 }
 
 func loadState() -> State {
@@ -23,6 +24,7 @@ func saveState(_ state: State) {
 }
 
 var state = loadState()
+var bundleID: String { state.bundleID ?? defaultBundleID }
 var limit: TimeInterval { state.limit ?? defaultLimit }
 var savedSeconds: TimeInterval {
   get { state.seconds }
@@ -76,6 +78,17 @@ if CommandLine.arguments.count > 1 {
     save()
     print("Limite impostato a \(hours)h (\(Int(hours * 3600))s).")
     exit(0)
+  case "app", "bundle":
+    guard CommandLine.arguments.count > 2,
+          !CommandLine.arguments[2].trimmingCharacters(in: .whitespaces).isEmpty else {
+      print("Uso: ./app_limiter app <bundleID> (es. ./app_limiter app com.apple.Safari)")
+      exit(1)
+    }
+    requireAuth(reason: "cambiare l'app monitorata")
+    state.bundleID = CommandLine.arguments[2].trimmingCharacters(in: .whitespaces)
+    save()
+    print("App monitorata impostata a: \(bundleID)")
+    exit(0)
   case "annulla", "stop":
     requireAuth(reason: "fermare il monitoraggio")
     let myPID = ProcessInfo.processInfo.processIdentifier
@@ -113,6 +126,7 @@ if CommandLine.arguments.count > 1 {
     let used = Int(savedSeconds)
     let rem = max(0, Int(limit - savedSeconds))
     print("Stato: \(pids.isEmpty ? "Non attivo" : "Attivo (PID: \(pids.map(String.init).joined(separator: ", ")))")")
+    print("App monitorata: \(bundleID)")
     print("Tempo usato: \(used / 3600)h \((used % 3600) / 60)m \(used % 60)s")
     print("Tempo rimasto: \(rem / 3600)h \((rem % 3600) / 60)m \(rem % 60)s")
     print("Limite impostato: \(String(format: "%.2f", limit / 3600))h")
@@ -125,6 +139,7 @@ if CommandLine.arguments.count > 1 {
       ./app_limiter status       Mostra stato, tempo usato e tempo rimasto
       ./app_limiter reset        Azzera le ore accumulate
       ./app_limiter ore <ore>    Cambia il limite di ore (es. 2.5)
+      ./app_limiter app <id>     Cambia il bundleID dell'app da monitorare
       ./app_limiter annulla      Ferma il monitoraggio attivo
     """)
     exit(0)

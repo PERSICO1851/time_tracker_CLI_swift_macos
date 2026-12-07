@@ -78,6 +78,18 @@ if CommandLine.arguments.count > 1 {
     save()
     print("Limite impostato a \(hours)h (\(Int(hours * 3600))s).")
     exit(0)
+  case "add":
+    guard CommandLine.arguments.count > 2,
+          let hours = Double(CommandLine.arguments[2]),
+          hours > 0 else {
+      print("Uso: ./app_limiter add <numero_ore> (es. ./app_limiter add 1)")
+      exit(1)
+    }
+    requireAuth(reason: "aggiungere ore al timer")
+    state.limit = limit + (hours * 3600)
+    save()
+    print("Aggiunte \(hours)h. Nuovo limite: \(String(format: "%.2f", limit / 3600))h.")
+    exit(0)
   case "app", "bundle":
     guard CommandLine.arguments.count > 2,
           !CommandLine.arguments[2].trimmingCharacters(in: .whitespaces).isEmpty else {
@@ -139,6 +151,7 @@ if CommandLine.arguments.count > 1 {
       ./app_limiter status       Mostra stato, tempo usato e tempo rimasto
       ./app_limiter reset        Azzera le ore accumulate
       ./app_limiter ore <ore>    Cambia il limite di ore (es. 2.5)
+      ./app_limiter add <ore>    Aggiunge ore al limite attuale (es. 1)
       ./app_limiter app <id>     Cambia il bundleID dell'app da monitorare
       ./app_limiter annulla      Ferma il monitoraggio attivo
     """)

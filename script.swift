@@ -57,7 +57,7 @@ func requireAuth(reason: String) {
   }
 }
 
-if CommandLine.arguments.count > 1 {
+if CommandLine.arguments.count > 1 && CommandLine.arguments[1] != "--fg" {
   let cmd = CommandLine.arguments[1].lowercased()
   switch cmd {
   case "reset":

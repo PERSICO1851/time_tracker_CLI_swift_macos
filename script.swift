@@ -194,12 +194,7 @@ func showRemaining(app: NSRunningApplication) {
   alert.runModal()
 }
 
-let nc = NSWorkspace.shared.notificationCenter
-
-nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { n in
-  guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-        app.bundleIdentifier == bundleID else { return }
-
+func startTracking(app: NSRunningApplication) {
   if elapsed() >= limit { app.terminate(); exit(0) }
   sessionStart = Date()
   showRemaining(app: app)
@@ -221,6 +216,14 @@ nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: ni
   }
 }
 
+let nc = NSWorkspace.shared.notificationCenter
+
+nc.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { n in
+  guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+        app.bundleIdentifier == bundleID else { return }
+  startTracking(app: app)
+}
+
 nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
   guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
         app.bundleIdentifier == bundleID,
@@ -232,4 +235,8 @@ nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object:
   save()
 }
 
-RunLoop.main.run()
+NSApplication.shared.setActivationPolicy(.accessory)
+if let runningApp = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == bundleID }) {
+  startTracking(app: runningApp)
+}
+NSApplication.shared.run()

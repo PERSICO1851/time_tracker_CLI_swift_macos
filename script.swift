@@ -32,6 +32,20 @@ var savedSeconds: TimeInterval {
 }
 var sessionStart: Date?
 var timer: Timer?
+var statusItem: NSStatusItem?
+
+func formatTime(_ interval: TimeInterval) -> String {
+  let total = max(0, Int(interval))
+  let h = total / 3600
+  let m = (total % 3600) / 60
+  let s = total % 60
+  return "\(h)h \(m)m \(s)s"
+}
+
+func updateStatusBar() {
+  let rem = max(0, limit - elapsed())
+  statusItem?.button?.title = "⏱ \(formatTime(rem))"
+}
 
 func save() {
   saveState(state)
@@ -212,6 +226,7 @@ func startTracking(app: NSRunningApplication) {
       savedSeconds += Date().timeIntervalSince(start)
       sessionStart = Date()
       save()
+      updateStatusBar()
     }
   }
 }
@@ -236,6 +251,12 @@ nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object:
 }
 
 NSApplication.shared.setActivationPolicy(.accessory)
+statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+updateStatusBar()
+let menu = NSMenu()
+menu.addItem(NSMenuItem(title: "App: \(bundleID)", action: nil, keyEquivalent: ""))
+statusItem?.menu = menu
+
 if let runningApp = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == bundleID }) {
   startTracking(app: runningApp)
 }
